@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>To-Do List App</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+    }
+
+    .container {
+      background: #fff;
+      padding: 20px;
+      width: 350px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+
+    button {
+      width: 100%;
+      padding: 8px;
+      background: #667eea;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #5a67d8;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 15px;
+    }
+
+    li {
+      background: #f3f3f3;
+      padding: 8px;
+      margin-bottom: 8px;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .overdue {
+      color: red;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>To-Do List</h2>
+
+  <input type="text" id="taskInput" placeholder="Enter task" />
+  <input type="datetime-local" id="taskTime" />
+  <button onclick="addTask()">Add Task</button>
+
+  <ul id="taskList"></ul>
+</div>
+
+<script>
+const API_URL = "http://localhost:5000/api/tasks";
+const taskList = document.getElementById("taskList");
+
+// Load tasks when page loads
+window.onload = fetchTasks;
+
+function fetchTasks() {
+  fetch(API_URL)
+    .then(res => res.json())
+    .then(tasks => {
+      taskList.innerHTML = "";
+      tasks.forEach(showTask);
+    });
+}
+
+function addTask() {
+  const title = document.getElementById("taskInput").value;
+  const dueTime = document.getElementById("taskTime").value;
+
+  if (!title || !dueTime) {
+    alert("Please enter task and due time");
+    return;
+  }
+
+  fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, dueTime })
+  })
+  .then(res => res.json())
+  .then(() => {
+    document.getElementById("taskInput").value = "";
+    document.getElementById("taskTime").value = "";
+    fetchTasks();
+  });
+}
+
+function showTask(task) {
+  const li = document.createElement("li");
+
+  const dueDate = new Date(task.dueTime);
+  const now = new Date();
+
+  if (dueDate < now) {
+    li.classList.add("overdue");
+  }
+
+  li.innerHTML = `
+    <span>
+      ${task.title}<br>
+      <small>Due: ${dueDate.toLocaleString()}</small>
+    </span>
+    <button onclick="deleteTask(${task.id})">❌</button>
+  `;
+
+  taskList.appendChild(li);
+}
+
+function deleteTask(id) {
+  fetch(`${API_URL}/${id}`, { method: "DELETE" })
+    .then(() => fetchTasks());
+}
+</script>
+
+</body>
+</html>
